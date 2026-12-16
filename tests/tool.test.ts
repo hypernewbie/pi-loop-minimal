@@ -231,6 +231,30 @@ describe("handleLoopApproveTool — confirming a claim", () => {
 });
 
 describe("tool definitions", () => {
+	it("registers every loop tool inactive by default", () => {
+		for (const def of [
+			getLoopDoneToolDefinition(),
+			getLoopApproveToolDefinition(),
+			getLoopNextToolDefinition(),
+		]) {
+			expect((def as { defaultActive?: boolean }).defaultActive).toBe(false);
+		}
+	});
+
+	it("runs every loop tool sequentially", () => {
+		// The tools share mutable in-memory state; Pi runs calls from one
+		// assistant message in parallel unless a tool opts into sequential.
+		for (const def of [
+			getLoopDoneToolDefinition(),
+			getLoopApproveToolDefinition(),
+			getLoopNextToolDefinition(),
+		]) {
+			expect((def as { executionMode?: string }).executionMode).toBe(
+				"sequential",
+			);
+		}
+	});
+
 	it("registers three distinct tools", () => {
 		expect(getLoopDoneToolDefinition().name).toBe("loop_done");
 		expect(getLoopApproveToolDefinition().name).toBe("loop_approve");
@@ -263,6 +287,16 @@ describe("tool definitions", () => {
 		const def = getLoopDoneToolDefinition();
 		expect(Object.keys(def.parameters.properties)).toEqual(["reason"]);
 		expect(def.parameters.required).toEqual(["reason"]);
+	});
+
+	it("keeps the verdict a plain string enum every provider accepts", () => {
+		const def = getLoopApproveToolDefinition();
+		const verdict = def.parameters.properties.verdict as {
+			type?: string;
+			enum?: string[];
+		};
+		expect(verdict.type).toBe("string");
+		expect(verdict.enum).toEqual(["reached", "not_reached"]);
 	});
 
 	it("makes loop_approve take a verdict and a reason", () => {

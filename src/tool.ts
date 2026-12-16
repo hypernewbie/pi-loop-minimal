@@ -18,8 +18,16 @@
 
 import { StringEnum } from "@earendil-works/pi-ai";
 import { Text } from "@earendil-works/pi-tui";
-import { Type } from "typebox";
+import { Type, type TUnsafe } from "typebox";
 import { advanceState, type LoopState } from "./state.js";
+
+// The published @earendil-works/pi-ai 1.10 declares StringEnum as a pi-schema
+// Schema<T>; inside Pi the import resolves to the extension view, a TypeBox
+// TUnsafe<T>. Re-type it as TypeBox does so Static<typeof parameters> keeps
+// the verdict's literal union instead of widening it to unknown.
+function stringEnum<T extends readonly string[]>(values: T): TUnsafe<T[number]> {
+	return StringEnum(values) as unknown as TUnsafe<T[number]>;
+}
 
 export const LOOP_DONE_TOOL = "loop_done";
 export const LOOP_APPROVE_TOOL = "loop_approve";
@@ -279,6 +287,12 @@ export function getLoopDoneToolDefinition() {
 	return {
 		name: LOOP_DONE_TOOL,
 		label: "Loop Done",
+		// Loop tools are only exposed while a phase of an active loop runs.
+		// Registering them inactive keeps the active set declarative.
+		defaultActive: false,
+		// The tools read and mutate shared in-memory loop state; Pi runs the
+		// calls of one assistant message in parallel unless told otherwise.
+		executionMode: "sequential" as const,
 		description: [
 			"Claim that the goal is fully met. Call this only when it is.",
 			"The claim is confirmed in a follow-up check before the loop closes.",
@@ -311,13 +325,19 @@ export function getLoopApproveToolDefinition() {
 	return {
 		name: LOOP_APPROVE_TOOL,
 		label: "Loop Approve",
+		// Loop tools are only exposed while a phase of an active loop runs.
+		// Registering them inactive keeps the active set declarative.
+		defaultActive: false,
+		// The tools read and mutate shared in-memory loop state; Pi runs the
+		// calls of one assistant message in parallel unless told otherwise.
+		executionMode: "sequential" as const,
 		description: [
 			"Answer the loop's confirmation check: has the goal actually been reached?",
 			'verdict "reached" closes the loop; verdict "not_reached" leaves it open so the work resumes.',
 			"reason: your justification.",
 		].join(" "),
 		parameters: Type.Object({
-			verdict: StringEnum(["reached", "not_reached"] as const),
+			verdict: stringEnum(["reached", "not_reached"] as const),
 			reason: Type.String({
 				description: "Why the goal is (or is not) reached",
 			}),
@@ -329,6 +349,12 @@ export function getLoopNextToolDefinition() {
 	return {
 		name: LOOP_NEXT_TOOL,
 		label: "Loop Next",
+		// Loop tools are only exposed while a phase of an active loop runs.
+		// Registering them inactive keeps the active set declarative.
+		defaultActive: false,
+		// The tools read and mutate shared in-memory loop state; Pi runs the
+		// calls of one assistant message in parallel unless told otherwise.
+		executionMode: "sequential" as const,
 		description: [
 			"End this iteration and start the next one.",
 			"An iteration also ends when you end your turn, so this is only needed to move on without ending the turn.",

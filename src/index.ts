@@ -164,9 +164,9 @@ export default function (pi: ExtensionAPI) {
 				if (restored) state = restored;
 			}
 		}
-		// Exactly one loop tool is exposed while a loop runs, and none when
-		// there is no loop: registered tools are active by default, so both
-		// loop tools have to be taken out of the list here.
+		// The loop tools are registered inactive (defaultActive: false), so the
+		// active set only holds the one tool the restored loop phase needs —
+		// exactly one while a loop runs, and none when there is no loop.
 		applyLoopTools();
 		updateWidget(state, ctx);
 	};

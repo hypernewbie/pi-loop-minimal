@@ -18,6 +18,8 @@ export type CommandDef = {
 export type ShortcutDef = { handler: (ctx: ExtensionContext) => Promise<void> };
 export type ToolDef = {
 	name: string;
+	defaultActive?: boolean;
+	executionMode?: string;
 	execute: (
 		id: string,
 		params: ToolParams,
@@ -43,7 +45,8 @@ export function createHarness() {
 	const sentUserMessages: string[] = [];
 	const branch: BranchEntry[] = [];
 	const effects: string[] = [];
-	let activeTools = ["read", "bash", "loop_done", "unrelated_tool"];
+	// Mimic Pi: a tool is active on registration unless defaultActive is false.
+	let activeTools = ["read", "bash", "unrelated_tool"];
 
 	const ui = {
 		notify: vi.fn(),
@@ -58,7 +61,11 @@ export function createHarness() {
 	const pi = {
 		on: (ev: string, fn: (event: unknown, ctx: unknown) => unknown) =>
 			handlers.set(ev, fn),
-		registerTool: (def: unknown) => toolDefs.push(def as ToolDef),
+		registerTool: (def: unknown) => {
+			const d = def as ToolDef;
+			toolDefs.push(d);
+			if (d.defaultActive !== false) activeTools.push(d.name);
+		},
 		registerCommand: (name: string, def: unknown) =>
 			commands.set(name, def as CommandDef),
 		registerShortcut: (key: string, def: unknown) =>

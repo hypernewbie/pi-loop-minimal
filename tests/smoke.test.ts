@@ -15,6 +15,7 @@ function harness() {
 	const commands = new Map<string, CommandDef>();
 	const toolDefs: {
 		name: string;
+		defaultActive?: boolean;
 		execute: (
 			id: string,
 			params: ToolParams,
@@ -25,8 +26,8 @@ function harness() {
 	}[] = [];
 	const sentUser: string[] = [];
 	const sent: { msg: { content?: string; customType?: string; display?: boolean }; opts: unknown }[] = [];
-	// Registered tools are active by default, so both loop tools start here.
-	const activeTools = ["read", "bash", "loop_done", "loop_approve", "loop_next"];
+	// Registered tools are active by default unless they opt out.
+	const activeTools = ["read", "bash"];
 	const ui = { notify: vi.fn(), setStatus: vi.fn(), setWidget: vi.fn() };
 	const ctx = {
 		ui,
@@ -40,7 +41,11 @@ function harness() {
 	extension({
 		on: (ev: string, fn: (event: unknown, ctx: unknown) => unknown) =>
 			handlers.set(ev, fn),
-		registerTool: (d: unknown) => toolDefs.push(d as never),
+		registerTool: (d: unknown) => {
+			const def = d as { name: string; defaultActive?: boolean };
+			toolDefs.push(d as never);
+			if (def.defaultActive !== false) activeTools.push(def.name);
+		},
 		registerCommand: (n: string, d: unknown) => commands.set(n, d as CommandDef),
 		registerShortcut: () => {},
 		sendMessage: (msg: unknown, opts: unknown) => sent.push({ msg: msg as never, opts }),

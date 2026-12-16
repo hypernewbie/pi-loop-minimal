@@ -207,6 +207,30 @@ describe("contract: goal-loop prompts never advertise an advance tool", () => {
 	});
 });
 
+describe("contract: loop tools are registered inactive", () => {
+	// CONTRACT: no loop tool may be active by default. Never remove this test.
+	it("keeps loop tools out of the active list straight after load", () => {
+		const h = createHarness();
+		expect(loopTools(h.activeTools())).toEqual([]);
+	});
+
+	// CONTRACT: no loop tool may be active by default. Never remove this test.
+	it("declares defaultActive false on every loop tool", () => {
+		const h = createHarness();
+		expect(h.toolDefs.length).toBeGreaterThan(0);
+		for (const def of h.toolDefs) {
+			expect(def.defaultActive).toBe(false);
+		}
+	});
+
+	// CONTRACT: no loop tool may be active by default. Never remove this test.
+	it("still activates the working tool when a loop starts", async () => {
+		const h = createHarness();
+		await loopCmd(h).handler("goal ship it", h.ctx);
+		expect(loopTools(h.activeTools())).toEqual(["loop_done"]);
+	});
+});
+
 describe("contract: the advance tool belongs to count loops", () => {
 	// CONTRACT: the advance tool must exist and be scoped to count loops.
 	// Never remove this test.

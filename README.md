@@ -197,7 +197,10 @@ no tool result at all.
 - **Current Pi API**: `@mariozechner/*` and `@sinclair/typebox` replaced with
   the `@earendil-works/*` packages and `typebox`; the dead
   `session_switch`/`session_fork` events and the no-op `agent_end` handler
-  were dropped.
+  were dropped. The loop tools register inactive (`defaultActive: false`) and
+  run sequentially, since they share mutable loop state. The `StringEnum`
+  verdict schema keeps its literal union through the published Pi 1.10
+  typings.
 - **Synchronous advance**: the original dispatched the next iteration inside
   `setTimeout(…, 100)`. `deliverAs: "steer"` already queues the message until
   after the current turn's tool calls, so the timer (and its ordering race)
@@ -243,7 +246,7 @@ intentional exception: it has its own tool-free prompt and continuation.
 
 ```bash
 npm install
-npm test          # vitest — 189 tests
+npm test          # vitest — 195 tests
 npm run typecheck # tsc --noEmit (src + tests)
 npm pack --dry-run
 ```

@@ -487,13 +487,19 @@ describe("reconstruction defaults", () => {
 describe("/loop forever", () => {
 	it("removes loop_done before dispatching the tool-free kickoff", async () => {
 		const h = createHarness();
+		// A goal loop puts loop_done in the active set; the forever loop must
+		// take it out again before it starts the tool-free kickoff.
+		await loopCmd(h).handler("goal keep polishing the docs", h.ctx);
+		expect(h.activeTools()).toContain("loop_done");
+		h.setActiveTools.mockClear();
 		await loopCmd(h).handler("forever keep polishing the docs", h.ctx);
 		expect(h.ui.notify).not.toHaveBeenCalled();
 		expect(h.activeTools()).toEqual(["read", "bash", "unrelated_tool"]);
 		expect(h.setActiveTools).toHaveBeenCalledWith(["read", "bash", "unrelated_tool"]);
-		expect(h.sentUserMessages[0]).toContain("## Forever Loop");
-		expect(h.sentUserMessages[0]).toContain("keep polishing the docs");
-		expect(h.sentUserMessages[0]).not.toMatch(/loop_done|next|done|iteration/i);
+		const kickoff = h.sentUserMessages.at(-1)!;
+		expect(kickoff).toContain("## Forever Loop");
+		expect(kickoff).toContain("keep polishing the docs");
+		expect(kickoff).not.toMatch(/loop_done|next|done|iteration/i);
 	});
 
 	it("writes a durable start record before any model response", async () => {
